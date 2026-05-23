@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HoloSketch AI" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#03040c" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>HoloSketch AI — Draw The Future In Air</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles/main.css" />
+  <!-- MediaPipe Tasks Vision is loaded dynamically from scripts/gesture-system.js
+       only when the user clicks "Enable Camera" — keeps initial page load light. -->
+</head>
+<body class="hs-root">
+
+  <header class="topbar panel">
+    <div class="brand">
+      <div class="brand-glyph" aria-hidden="true">
+        <span class="ring"></span>
+        <span class="ring r2"></span>
+        <span class="core"></span>
+      </div>
+      <div class="brand-text">
+        <h1>HoloSketch <span class="accent">AI</span></h1>
+        <p>Draw The Future In Air</p>
+      </div>
+    </div>
+
+    <nav class="toolbar" id="toolbar" aria-label="Tools">
+      <div class="tool-group" role="group" aria-label="Draw">
+        <button class="tool-btn" data-tool="pen"     aria-pressed="true"  title="Pen (P)"><span class="ico">✎</span><span class="label">Pen</span><kbd>P</kbd></button>
+        <button class="tool-btn" data-tool="brush"   aria-pressed="false" title="Brush (B)"><span class="ico">⌬</span><span class="label">Brush</span><kbd>B</kbd></button>
+        <button class="tool-btn" data-tool="neon"    aria-pressed="false" title="Neon (N)"><span class="ico">✺</span><span class="label">Neon</span><kbd>N</kbd></button>
+        <button class="tool-btn" data-tool="eraser"  aria-pressed="false" title="Eraser (E)"><span class="ico">⌫</span><span class="label">Erase</span><kbd>E</kbd></button>
+      </div>
+
+      <div class="tool-group" role="group" aria-label="Shapes">
+        <button class="tool-btn" data-tool="rect"     aria-pressed="false" title="Rectangle (R)"><span class="ico">▭</span><span class="label">Rect</span><kbd>R</kbd></button>
+        <button class="tool-btn" data-tool="circle"   aria-pressed="false" title="Circle (C)"><span class="ico">◯</span><span class="label">Circle</span><kbd>C</kbd></button>
+        <button class="tool-btn" data-tool="triangle" aria-pressed="false" title="Triangle (T)"><span class="ico">△</span><span class="label">Tri</span><kbd>T</kbd></button>
+        <button class="tool-btn" data-tool="line"     aria-pressed="false" title="Line (L)"><span class="ico">/</span><span class="label">Line</span><kbd>L</kbd></button>
+        <button class="tool-btn" data-tool="arrow"    aria-pressed="false" title="Arrow"><span class="ico">➤</span><span class="label">Arrow</span></button>
+        <button class="tool-btn" data-tool="star"     aria-pressed="false" title="Star (S)"><span class="ico">★</span><span class="label">Star</span><kbd>S</kbd></button>
+      </div>
+
+      <div class="tool-group" role="group" aria-label="Utility">
+        <button class="tool-btn" data-tool="fill"   aria-pressed="false" title="Fill (F)"><span class="ico">⬢</span><span class="label">Fill</span><kbd>F</kbd></button>
+        <button class="tool-btn" data-tool="text"   aria-pressed="false" title="Text (X)"><span class="ico">T</span><span class="label">Text</span><kbd>X</kbd></button>
+        <button class="tool-btn" data-tool="select" aria-pressed="false" title="Select (V)"><span class="ico">⬚</span><span class="label">Select</span><kbd>V</kbd></button>
+      </div>
+
+      <div class="tool-group sliders">
+        <label class="slider">
+          <span>Size <em id="size-val">6</em></span>
+          <input id="size" type="range" min="1" max="80" value="6" />
+        </label>
+        <label class="slider">
+          <span>Opacity <em id="opacity-val">100</em>%</span>
+          <input id="opacity" type="range" min="5" max="100" value="100" />
+        </label>
+        <label class="slider toggle">
+          <input id="glow" type="checkbox" checked />
+          <span>Glow</span>
+        </label>
+        <label class="slider toggle">
+          <input id="holo-fill" type="checkbox" />
+          <span>Holo Fill</span>
+        </label>
+      </div>
+
+      <div class="tool-group palette">
+        <div class="swatches" id="swatches" role="group" aria-label="Color">
+          <button class="swatch" data-color="#00fff7" style="--c:#00fff7" aria-pressed="true"></button>
+          <button class="swatch" data-color="#b400ff" style="--c:#b400ff"></button>
+          <button class="swatch" data-color="#ff2bd6" style="--c:#ff2bd6"></button>
+          <button class="swatch" data-color="#39ff14" style="--c:#39ff14"></button>
+          <button class="swatch" data-color="#ffcb05" style="--c:#ffcb05"></button>
+          <button class="swatch" data-color="#ff5e00" style="--c:#ff5e00"></button>
+          <button class="swatch" data-color="#ffffff" style="--c:#ffffff"></button>
+        </div>
+        <label class="picker" title="Custom color">
+          <input id="color" type="color" value="#00fff7" />
+          <span>+</span>
+        </label>
+      </div>
+
+      <div class="tool-group">
+        <button class="tool-btn" id="undo" title="Undo (Ctrl+Z)"><span class="ico">↶</span><span class="label">Undo</span></button>
+        <button class="tool-btn" id="redo" title="Redo (Ctrl+Y)"><span class="ico">↷</span><span class="label">Redo</span></button>
+      </div>
+
+      <div class="tool-group ai">
+        <button class="tool-btn ai-btn" id="ai-beautify"><span class="ico">✨</span><span class="label">Beautify</span></button>
+        <button class="tool-btn ai-btn" id="ai-suggest"><span class="ico">◈</span><span class="label">Suggest</span></button>
+        <button class="tool-btn ai-btn" id="ai-shape" aria-pressed="false"><span class="ico">◆</span><span class="label">Shape AI</span></button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="workspace">
+
+    <aside class="side-left panel" aria-label="Layers">
+      <header class="panel-head">
+        <h2>Layers</h2>
+        <div class="panel-actions">
+          <button class="mini" id="layer-add" title="Add layer">+</button>
+          <button class="mini" id="layer-del" title="Delete layer">−</button>
+          <button class="mini" id="layer-up"  title="Move up">▲</button>
+          <button class="mini" id="layer-dn"  title="Move down">▼</button>
+        </div>
+      </header>
+      <ul id="layer-list" class="layer-list"></ul>
+    </aside>
+
+    <section class="stage-wrap">
+      <div id="stage" class="stage" aria-label="Drawing stage">
+        <canvas id="draw-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+        <canvas id="particle-canvas"></canvas>
+        <canvas id="erase-canvas"></canvas>
+        <div class="cam-wrap">
+          <canvas id="cam-canvas" width="240" height="180"></canvas>
+          <div class="cam-frame"></div>
+          <div class="cam-label"><span class="dot"></span>HAND TRACK</div>
+        </div>
+        <div id="hud-warn" class="hud-warn" aria-hidden="true">
+          <span>⚠ PALM ERASE ⚠</span>
+        </div>
+        <div id="cursor-hint" class="cursor-hint"></div>
+      </div>
+      <video id="cam-video" autoplay playsinline muted disablepictureinpicture
+             style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;top:-9999px"></video>
+    </section>
+
+    <aside class="side-right panel" aria-label="HUD">
+      <header class="panel-head">
+        <h2>HUD</h2>
+        <span class="status-dot" id="status-dot" title="System status"></span>
+      </header>
+
+      <dl class="hud-grid">
+        <dt>Tool</dt>      <dd id="hud-tool">Pen</dd>
+        <dt>Color</dt>     <dd id="hud-color"><span class="hud-color-swatch" style="background:#00fff7"></span>#00fff7</dd>
+        <dt>Size</dt>      <dd id="hud-size">6 px</dd>
+        <dt>Layer</dt>     <dd id="hud-layer">Layer 1</dd>
+        <dt>Gesture</dt>   <dd id="hud-gesture">Offline</dd>
+        <dt>FPS</dt>       <dd id="hud-fps">— </dd>
+        <dt>Cursor</dt>    <dd id="hud-cursor">— , —</dd>
+      </dl>
+
+      <div class="hud-section">
+        <h3>Gesture Map</h3>
+        <ul class="gesture-list">
+          <li><span class="g-ico">☝</span><span>Index — Draw</span></li>
+          <li><span class="g-ico">✊</span><span>Pinch — Color</span></li>
+          <li><span class="g-ico">✌</span><span>Peace — Tool</span></li>
+          <li><span class="g-ico">🖐</span><span>Palm — Erase All</span></li>
+        </ul>
+        <button id="gesture-toggle" class="ghost-btn">Enable Camera</button>
+      </div>
+
+      <div class="hud-section">
+        <h3>Suggestions</h3>
+        <div id="suggestion" class="suggestion">Initializing neural ink...</div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="export-bar panel">
+    <div class="export-left">
+      <button class="tool-btn" id="export-png"><span class="ico">▽</span><span class="label">PNG</span></button>
+      <button class="tool-btn" id="export-jpg"><span class="ico">▽</span><span class="label">JPG</span></button>
+      <button class="tool-btn" id="export-svg"><span class="ico">▽</span><span class="label">SVG</span></button>
+      <button class="tool-btn" id="export-copy"><span class="ico">⎘</span><span class="label">Copy</span></button>
+    </div>
+    <div class="export-right">
+      <button class="tool-btn danger" id="clear-all"><span class="ico">⌧</span><span class="label">Clear All</span></button>
+      <span class="watermark">// holosketch.ai — v1.0</span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="scripts/app.js"></script>
+</body>
+</html>
